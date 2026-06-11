@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>MindPlay – Game Edukasi Guru</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --cream:   #FAF6F0;
+      --warm:    #F5EDE0;
+      --clay:    #C5785A;
+      --rose:    #D4A09A;
+      --amber:   #E8B86D;
+      --sage:    #8BAF8E;
+      --ink:     #2C2016;
+      --muted:   #7A6A5A;
+      --white:   #FFFFFF;
+      --shadow:  rgba(44,32,22,.10);
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--cream);
+      color: var(--ink);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── FLORAL CORNERS ── */
+    .floral {
+      position: fixed;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .floral svg { display: block; }
+    .floral-tl { top: -10px; left: -10px; }
+    .floral-br { bottom: -10px; right: -10px; transform: rotate(180deg); }
+
+    /* ── LAYOUT ── */
+    #app {
+      position: relative;
+      z-index: 1;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 40px 24px 80px;
+    }
+
+    /* ── HEADER ── */
+    header {
+      text-align: center;
+      margin-bottom: 48px;
+    }
+    header .eyebrow {
+      font-size: 11px;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+      color: var(--clay);
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+    header h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(2rem, 5vw, 3.2rem);
+      line-height: 1.15;
+      color: var(--ink);
+      font-weight: 700;
+    }
+    header p {
+      margin-top: 12px;
+      color: var(--muted);
+      font-size: 15px;
+      font-weight: 300;
+    }
+    .divider {
+      width: 48px; height: 3px;
+      background: var(--amber);
+      border-radius: 2px;
+      margin: 18px auto 0;
+    }
+
+    /* ── TAB NAV ── */
+    .tab-nav {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      margin-bottom: 40px;
+    }
+    .tab-btn {
+      padding: 12px 32px;
+      border-radius: 50px;
+      border: 2px solid var(--rose);
+      background: transparent;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all .25s;
+      letter-spacing: .03em;
+    }
+    .tab-btn:hover { background: var(--warm); color: var(--clay); border-color: var(--clay); }
+    .tab-btn.active {
+      background: var(--clay);
+      color: var(--white);
+      border-color: var(--clay);
+      box-shadow: 0 4px 16px rgba(197,120,90,.30);
+    }
+
+    /* ── GAME PANELS ── */
+    .game-panel { display: none; }
+    .game-panel.active { display: block; }
+
+    /* ── CARD (wrapper) ── */
+    .panel-card {
+      background: var(--white);
+      border-radius: 20px;
+      padding: 36px 32px;
+      box-shadow: 0 6px 32px var(--shadow);
+    }
+    .panel-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.5rem;
+      color: var(--ink);
+      margin-bottom: 6px;
+    }
+    .panel-desc {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 28px;
+      font-weight: 300;
+    }
+
+    /* ── SCORE / STATUS BAR ── */
+    .status-bar {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+      margin-bottom: 28px;
+    }
+    .stat-chip {
+      background: var(--warm);
+      border-radius: 12px;
+      padding: 8px 18px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .stat-chip span { color: var(--clay); margin-left: 4px; }
+
+    /* ── BTN ── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 28px;
+      border-radius: 50px;
+      border: none;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all .22s;
+    }
+    .btn-primary {
+      background: var(--clay);
+      color: var(--white);
+      box-shadow: 0 4px 14px rgba(197,120,90,.30);
+    }
+    .btn-primary:hover { background: #b3694d; transform: translateY(-1px); }
+    .btn-secondary {
+      background: var(--warm);
+      color: var(--ink);
+    }
+    .btn-secondary:hover { background: #ecdcca; }
+
+    /* ══════════════════════════════════
+       MEMORY GAME
+    ══════════════════════════════════ */
+    #memory-controls { display: flex; gap: 12px; margin-bottom: 24px; flex-wrap: wrap; align-items: center; }
+
+    .memory-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-top: 8px;
+    }
+    @media (max-width: 520px) { .memory-grid { grid-template-columns: repeat(3, 1fr); gap: 8px; } }
+
+    .mem-card {
+      aspect-ratio: 1;
+      border-radius: 14px;
+      cursor: pointer;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform .45s cubic-bezier(.4,0,.2,1);
+    }
+    .mem-card.flipped { transform: rotateY(180deg); }
+    .mem-card.matched { transform: rotateY(180deg); cursor: default; }
+    .mem-card.matched .card-front { background: var(--sage) !important; border-color: var(--sage); }
+
+    .card-back, .card-front {
+      position: absolute;
+      inset: 0;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.8rem;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    .card-back {
+      background: var(--warm);
+      border: 2px solid var(--rose);
+      color: var(--rose);
+      font-size: 1.4rem;
+    }
+    .card-front {
+      background: var(--white);
+      border: 2px solid var(--amber);
+      transform: rotateY(180deg);
+    }
+
+    #memory-msg {
+      margin-top: 20px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--clay);
+      min-height: 24px;
+    }
+
+    /* preview overlay */
+    .preview-badge {
+      display: none;
+      position: absolute;
+      top: -6px; left: -6px; right: -6px; bottom: -6px;
+      border-radius: 18px;
+      border: 3px solid var(--amber);
+      pointer-events: none;
+      animation: pulse-border 1s infinite;
+      z-index: 2;
+    }
+    @keyframes pulse-border {
+      0%,100% { opacity: 1; }
+      50% { opacity: .4; }
+    }
+
+    .countdown-badge {
+      text-align: center;
+      margin-bottom: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--amber);
+      min-height: 20px;
+    }
+
+    /* ══════════════════════════════════
+       LOGIC GAME
+    ══════════════════════════════════ */
+    .logic-area {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .logic-question-box {
+      background: var(--warm);
+      border-radius: 16px;
+      padding: 28px 24px;
+      text-align: center;
+    }
+    .logic-label {
+      font-size: 11px;
+      letter-spacing: .15em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+    .logic-question {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(1.1rem, 3vw, 1.55rem);
+      color: var(--ink);
+      line-height: 1.5;
+    }
+    .logic-category {
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--clay);
+      font-weight: 600;
+    }
+
+    .logic-options {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 480px) { .logic-options { grid-template-columns: 1fr; } }
+
+    .logic-opt {
+      background: var(--white);
+      border: 2px solid #E8DFDA;
+      border-radius: 14px;
+      padding: 16px 18px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--ink);
+      cursor: pointer;
+      text-align: left;
+      transition: all .2s;
+      font-family: 'DM Sans', sans-serif;
+    }
+    .logic-opt:hover:not(:disabled) { border-color: var(--amber); background: #FEF8EE; }
+    .logic-opt.correct { border-color: var(--sage); background: #EAF4EB; color: #3D7040; }
+    .logic-opt.wrong   { border-color: #D4706A; background: #FAEAEA; color: #9B3030; }
+    .logic-opt:disabled { cursor: default; }
+
+    #logic-feedback {
+      padding: 16px 20px;
+      border-radius: 14px;
+      font-size: 14px;
+      font-weight: 500;
+      display: none;
+      line-height: 1.6;
+    }
+    #logic-feedback.show { display: block; }
+    #logic-feedback.ok   { background: #EAF4EB; color: #2D5E30; }
+    #logic-feedback.bad  { background: #FAEAEA; color: #7A2828; }
+
+    .logic-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    /* ── WIN SCREEN ── */
+    .win-screen {
+      text-align: center;
+      padding: 24px 0;
+      display: none;
+    }
+    .win-screen.show { display: block; }
+    .win-icon { font-size: 3.5rem; margin-bottom: 12px; }
+    .win-screen h2 {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.8rem;
+      color: var(--ink);
+      margin-bottom: 8px;
+    }
+    .win-screen p { color: var(--muted); font-size: 14px; margin-bottom: 24px; }
+
+    /* ── DIFFICULTY SELECT ── */
+    .diff-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .diff-row label { font-size: 13px; color: var(--muted); font-weight: 500; }
+    .diff-select {
+      padding: 7px 14px;
+      border-radius: 50px;
+      border: 2px solid var(--rose);
+      background: var(--white);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13px;
+      color: var(--ink);
+      cursor: pointer;
+      outline: none;
+    }
+
+    /* ── PROGRESS BAR ── */
+    .progress-wrap {
+      background: var(--warm);
+      border-radius: 8px;
+      height: 7px;
+      overflow: hidden;
+      margin-bottom: 20px;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--amber), var(--clay));
+      border-radius: 8px;
+      transition: width .4s ease;
+    }
+  </style>
+</head>
+<body>
+
+<!-- FLORAL DECORATIONS -->
+<div class="floral floral-tl">
+  <svg width="260" height="260" viewBox="0 0 260 260" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <!-- leaves -->
+    <ellipse cx="30" cy="120" rx="22" ry="9" fill="#8BAF8E" opacity=".55" transform="rotate(-30 30 120)"/>
+    <ellipse cx="60" cy="150" rx="28" ry="8" fill="#8BAF8E" opacity=".40" transform="rotate(-55 60 150)"/>
+    <ellipse cx="10" cy="80"  rx="18" ry="7" fill="#8BAF8E" opacity=".45" transform="rotate(-10 10 80)"/>
+    <!-- stems -->
+    <path d="M40 200 Q60 140 90 100" stroke="#8BAF8E" stroke-width="2.5" fill="none" opacity=".5"/>
+    <path d="M20 180 Q40 130 70 80"  stroke="#8BAF8E" stroke-width="2"   fill="none" opacity=".4"/>
+    <!-- big rose -->
+    <circle cx="95" cy="92"  r="24" fill="#D4A09A" opacity=".75"/>
+    <circle cx="95" cy="92"  r="15" fill="#C5785A" opacity=".80"/>
+    <circle cx="95" cy="92"  r="6"  fill="#E8B86D"/>
+    <!-- petals -->
+    <ellipse cx="95"  cy="64"  rx="7" ry="13" fill="#D4A09A" opacity=".70"/>
+    <ellipse cx="95"  cy="120" rx="7" ry="13" fill="#D4A09A" opacity=".70"/>
+    <ellipse cx="67"  cy="92"  rx="13" ry="7" fill="#D4A09A" opacity=".70"/>
+    <ellipse cx="123" cy="92"  rx="13" ry="7" fill="#D4A09A" opacity=".70"/>
+    <ellipse cx="75"  cy="72"  rx="7" ry="13" fill="#D4A09A" opacity=".55" transform="rotate(-45 75 72)"/>
+    <ellipse cx="115" cy="72"  rx="7" ry="13" fill="#D4A09A" opacity=".55" transform="rotate(45 115 72)"/>
+    <ellipse cx="75"  cy="112" rx="7" ry="13" fill="#D4A09A" opacity=".55" transform="rotate(45 75 112)"/>
+    <ellipse cx="115" cy="112" rx="7" ry="13" fill="#D4A09A" opacity=".55" transform="rotate(-45 115 112)"/>
+    <!-- small flower 1 -->
+    <circle cx="52" cy="55" r="14" fill="#E8B86D" opacity=".70"/>
+    <circle cx="52" cy="55" r="7"  fill="#C5785A" opacity=".80"/>
+    <circle cx="52" cy="55" r="3"  fill="#FAF6F0"/>
+    <ellipse cx="52"  cy="38" rx="5" ry="9" fill="#E8B86D" opacity=".60"/>
+    <ellipse cx="52"  cy="72" rx="5" ry="9" fill="#E8B86D" opacity=".60"/>
+    <ellipse cx="35"  cy="55" rx="9" ry="5" fill="#E8B86D" opacity=".60"/>
+    <ellipse cx="69"  cy="55" rx="9" ry="5" fill="#E8B86D" opacity=".60"/>
+    <!-- small flower 2 -->
+    <circle cx="150" cy="32" r="12" fill="#D4A09A" opacity=".65"/>
+    <circle cx="150" cy="32" r="6"  fill="#C5785A" opacity=".75"/>
+    <ellipse cx="150" cy="17" rx="4" ry="8" fill="#D4A09A" opacity=".55"/>
+    <ellipse cx="150" cy="47" rx="4" ry="8" fill="#D4A09A" opacity=".55"/>
+    <ellipse cx="135" cy="32" rx="8" ry="4" fill="#D4A09A" opacity=".55"/>
+    <ellipse cx="165" cy="32" rx="8" ry="4" fill="#D4A09A" opacity=".55"/>
+    <!-- dots -->
+    <circle cx="140" cy="75"  r="4" fill="#E8B86D" opacity=".60"/>
+    <circle cx="30"  cy="55"  r="3" fill="#D4A09A" opacity=".50"/>
+    <circle cx="170" cy="60"  r="3" fill="#C5785A" opacity=".45"/>
+    <circle cx="70"  cy="160" r="3" fill="#8BAF8E" opacity=".40"/>
+  </svg>
+</div>
+
+<div class="floral floral-br">
+  <svg width="260" height="260" viewBox="0 0 260 260" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <ellipse cx="30" cy="120" rx="22" ry="9" fill="#8BAF8E" opacity=".55" transform="rotate(-30 30 120)"/>
+    <ellipse cx="60" cy="150" rx="28" ry="8" fill="#8BAF8E" opacity=".40" transform="rotate(-55 60 150)"/>
+    <ellipse cx="10" cy="80"  rx="18" ry="7" fill="#8BAF8E" opacity=".45" transform="rotate(-10 10 80)"/>
+    <path d="M40 200 Q60 140 90 100" stroke="#8BAF8E" stroke-width="2.5" fill="none" opacity=".5"/>
+    <path d="M20 180 Q40 130 70 80"  stroke="#8BAF8E" stroke-width="2"   fill="none" opacity=".4"/>
+    <circle cx="95" cy="92"  r="24" fill="#D4A09A" opacity=".75"/>
+    <circle cx="95" cy="92"  r="15" fill="#C5785A" opacity=".80"/>
+    <circle cx="95" cy="92"  r="6"  fill="#E8B86D"/>
+    <ellipse cx="95"  cy="64"  rx="7" ry="13" fill="#D4A09A" opacity=".70"/>
+    <ellipse cx="95"  cy="120" rx="7" ry="13" fill="#D4A09A" opacity=".70"/>
+    <ellipse cx="67"  cy="92"  rx="13" ry="7" fill="#D4A09A" opacity=".70"/>
+    <ellipse cx="123" cy="92"  rx="13" ry="7" fill="#D4A09A" opacity=".70"/>
+    <ellipse cx="75"  cy="72"  rx="7" ry="13" fill="#D4A09A" opacity=".55" transform="rotate(-45 75 72)"/>
+    <ellipse cx="115" cy="72"  rx="7" ry="13" fill="#D4A09A" opacity=".55" transform="rotate(45 115 72)"/>
+    <ellipse cx="75"  cy="112" rx="7" ry="13" fill="#D4A09A" opacity=".55" transform="rotate(45 75 112)"/>
+    <ellipse cx="115" cy="112" rx="7" ry="13" fill="#D4A09A" opacity=".55" transform="rotate(-45 115 112)"/>
+    <circle cx="52" cy="55" r="14" fill="#E8B86D" opacity=".70"/>
+    <circle cx="52" cy="55" r="7"  fill="#C5785A" opacity=".80"/>
+    <circle cx="52" cy="55" r="3"  fill="#FAF6F0"/>
+    <ellipse cx="52"  cy="38" rx="5" ry="9" fill="#E8B86D" opacity=".60"/>
+    <ellipse cx="52"  cy="72" rx="5" ry="9" fill="#E8B86D" opacity=".60"/>
+    <ellipse cx="35"  cy="55" rx="9" ry="5" fill="#E8B86D" opacity=".60"/>
+    <ellipse cx="69"  cy="55" rx="9" ry="5" fill="#E8B86D" opacity=".60"/>
+    <circle cx="150" cy="32" r="12" fill="#D4A09A" opacity=".65"/>
+    <circle cx="150" cy="32" r="6"  fill="#C5785A" opacity=".75"/>
+    <ellipse cx="150" cy="17" rx="4" ry="8" fill="#D4A09A" opacity=".55"/>
+    <ellipse cx="150" cy="47" rx="4" ry="8" fill="#D4A09A" opacity=".55"/>
+    <ellipse cx="135" cy="32" rx="8" ry="4" fill="#D4A09A" opacity=".55"/>
+    <ellipse cx="165" cy="32" rx="8" ry="4" fill="#D4A09A" opacity=".55"/>
+    <circle cx="140" cy="75"  r="4" fill="#E8B86D" opacity=".60"/>
+    <circle cx="30"  cy="55"  r="3" fill="#D4A09A" opacity=".50"/>
+  </svg>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <header>
+    <p class="eyebrow">Ruang Bermain Guru</p>
+    <h1>MindPlay</h1>
+    <p>Dua game seru untuk melatih daya ingat & logika berpikir</p>
+    <div class="divider"></div>
+  </header>
+
+  <!-- TAB NAV -->
+  <nav class="tab-nav">
+    <button class="tab-btn active" onclick="switchTab('memory')">🃏 Game Memori</button>
+    <button class="tab-btn"        onclick="switchTab('logic')">🧩 Game Logika</button>
+  </nav>
+
+  <!-- ══ MEMORY GAME ══ -->
+  <div id="memory-panel" class="game-panel active">
+    <div class="panel-card">
+      <h2 class="panel-title">🃏 Game Kartu Memori</h2>
+      <p class="panel-desc">Temukan semua pasangan kartu yang cocok. Semua kartu akan ditampilkan dulu selama 3 detik — perhatikan baik-baik!</p>
+
+      <div id="memory-controls">
+        <div class="diff-row">
+          <label>Tingkat:</label>
+          <select class="diff-select" id="mem-diff">
+            <option value="easy">Mudah (8 pasang)</option>
+            <option value="hard">Sulit (16 pasang)</option>
+          </select>
+        </div>
+        <button class="btn btn-primary" onclick="startMemory()">▶ Mulai Game</button>
+      </div>
+
+      <div class="status-bar" id="mem-stats" style="display:none">
+        <div class="stat-chip">Langkah: <span id="mem-moves">0</span></div>
+        <div class="stat-chip">Pasangan: <span id="mem-pairs">0</span></div>
+        <div class="stat-chip">Waktu: <span id="mem-time">0s</span></div>
+      </div>
+
+      <div class="countdown-badge" id="mem-countdown"></div>
+
+      <div class="memory-grid" id="memory-grid"></div>
+
+      <p id="memory-msg"></p>
+
+      <div class="win-screen" id="mem-win">
+        <div class="win-icon">🌸</div>
+        <h2>Luar Biasa!</h2>
+        <p id="mem-win-detail"></p>
+        <button class="btn btn-primary" onclick="startMemory()">Main Lagi</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ LOGIC GAME ══ -->
+  <div id="logic-panel" class="game-panel">
+    <div class="panel-card">
+      <h2 class="panel-title">🧩 Game Logika</h2>
+      <p class="panel-desc">Uji kemampuan berpikir logis dengan soal-soal pola, silogisme, dan analogi. Ada 15 soal per sesi.</p>
+
+      <div id="logic-start-area">
+        <div class="diff-row" style="margin-bottom:20px">
+          <label>Kategori:</label>
+          <select class="diff-select" id="logic-cat">
+            <option value="all">Semua</option>
+            <option value="pattern">Pola Angka</option>
+            <option value="analogy">Analogi</option>
+            <option value="syllogism">Silogisme</option>
+          </select>
+        </div>
+        <button class="btn btn-primary" onclick="startLogic()">▶ Mulai Game</button>
+      </div>
+
+      <div id="logic-game-area" style="display:none">
+        <div class="status-bar">
+          <div class="stat-chip">Soal: <span id="logic-q-num">1</span>/15</div>
+          <div class="stat-chip">Skor: <span id="logic-score">0</span></div>
+          <div class="stat-chip">Benar: <span id="logic-correct">0</span></div>
+        </div>
+
+        <div class="progress-wrap">
+          <div class="progress-fill" id="logic-progress" style="width:0%"></div>
+        </div>
+
+        <div class="logic-area">
+          <div class="logic-question-box">
+            <p class="logic-label" id="logic-cat-label">Pola Angka</p>
+            <p class="logic-question" id="logic-question">–</p>
+          </div>
+
+          <div class="logic-options" id="logic-options"></div>
+
+          <div id="logic-feedback"></div>
+
+          <div class="logic-footer">
+            <div></div>
+            <button class="btn btn-primary" id="logic-next-btn" onclick="nextLogic()" style="display:none">Soal Berikutnya →</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="win-screen" id="logic-win">
+        <div class="win-icon">🏅</div>
+        <h2>Sesi Selesai!</h2>
+        <p id="logic-win-detail"></p>
+        <button class="btn btn-primary" onclick="startLogic()">Main Lagi</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════
+   TAB SWITCH
+═══════════════════════════════════════════ */
+function switchTab(tab) {
+  document.querySelectorAll('.tab-btn').forEach((b, i) => b.classList.toggle('active', ['memory','logic'][i] === tab));
+  document.querySelectorAll('.game-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById(tab + '-panel').classList.add('active');
+}
+
+/* ═══════════════════════════════════════════
+   MEMORY GAME
+═══════════════════════════════════════════ */
+const EMOJI_POOL = ['🌸','🌼','🌻','🌺','🍀','🌷','🌹','🌿','🍁','🍂','🦋','🐝','🐞','🌈','⭐','🍓','🍇','🍊','🎯','🎨','🧸','🎵','🎀','🔔','🏵️','🌾','🌙','🦚','🦜','🐠','🎃','🌊'];
+
+let memCards = [], memFlipped = [], memMatched = 0, memMoves = 0, memTimer = null, memSeconds = 0, memLocked = false, memTotalPairs = 0;
+
+function startMemory() {
+  clearInterval(memTimer);
+  memFlipped = []; memMatched = 0; memMoves = 0; memSeconds = 0; memLocked = true;
+
+  const hard = document.getElementById('mem-diff').value === 'hard';
+  memTotalPairs = hard ? 16 : 8;
+
+  document.getElementById('mem-stats').style.display = 'flex';
+  document.getElementById('mem-moves').textContent = 0;
+  document.getElementById('mem-pairs').textContent  = 0;
+  document.getElementById('mem-time').textContent   = '0s';
+  document.getElementById('memory-msg').textContent = '';
+  document.getElementById('mem-win').classList.remove('show');
+  document.getElementById('mem-countdown').textContent = '';
+
+  const emojis = shuffle(EMOJI_POOL).slice(0, memTotalPairs);
+  memCards = shuffle([...emojis, ...emojis]).map((e, i) => ({ id: i, emoji: e, matched: false, flipped: false }));
+
+  renderMemGrid(true); // show faces during preview
+
+  let countdown = 3;
+  document.getElementById('mem-countdown').textContent = `Perhatikan kartu! Membalik dalam ${countdown}…`;
+
+  const cdInterval = setInterval(() => {
+    countdown--;
+    if (countdown > 0) {
+      document.getElementById('mem-countdown').textContent = `Perhatikan kartu! Membalik dalam ${countdown}…`;
+    } else {
+      clearInterval(cdInterval);
+      document.getElementById('mem-countdown').textContent = 'Kartu sudah dibalik — temukan pasangannya!';
+      renderMemGrid(false); // flip back
+      memLocked = false;
+      memTimer = setInterval(() => {
+        memSeconds++;
+        document.getElementById('mem-time').textContent = memSeconds + 's';
+      }, 1000);
+    }
+  }, 1000);
+}
+
+function renderMemGrid(showFaces) {
+  const grid = document.getElementById('memory-grid');
+  const cols = document.getElementById('mem-diff').value === 'hard' ? 8 : 4;
+  grid.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+  grid.innerHTML = '';
+  memCards.forEach(card => {
+    const el = document.createElement('div');
+    el.className = 'mem-card' + (showFaces || card.flipped || card.matched ? ' flipped' : '') + (card.matched ? ' matched' : '');
+    el.dataset.id = card.id;
+    el.innerHTML = `<div class="card-back">🌸</div><div class="card-front">${card.emoji}</div>`;
+    if (!showFaces) el.addEventListener('click', onMemCardClick);
+    grid.appendChild(el);
+  });
+}
+
+function onMemCardClick(e) {
+  if (memLocked) return;
+  const el = e.currentTarget;
+  const id = +el.dataset.id;
+  const card = memCards[id];
+  if (card.matched || card.flipped) return;
+  if (memFlipped.length === 2) return;
+
+  card.flipped = true;
+  el.classList.add('flipped');
+  memFlipped.push(id);
+
+  if (memFlipped.length === 2) {
+    memMoves++;
+    document.getElementById('mem-moves').textContent = memMoves;
+    memLocked = true;
+
+    const [a, b] = memFlipped;
+    if (memCards[a].emoji === memCards[b].emoji) {
+      memCards[a].matched = memCards[b].matched = true;
+      memMatched++;
+      document.getElementById('mem-pairs').textContent = memMatched;
+      document.getElementById('memory-grid').querySelectorAll('.mem-card')[a].classList.add('matched');
+      document.getElementById('memory-grid').querySelectorAll('.mem-card')[b].classList.add('matched');
+      memFlipped = [];
+      memLocked = false;
+      if (memMatched === memTotalPairs) finishMemory();
+    } else {
+      setTimeout(() => {
+        memCards[a].flipped = memCards[b].flipped = false;
+        const els = document.getElementById('memory-grid').querySelectorAll('.mem-card');
+        els[a].classList.remove('flipped');
+        els[b].classList.remove('flipped');
+        memFlipped = [];
+        memLocked = false;
+      }, 900);
+    }
+  }
+}
+
+function finishMemory() {
+  clearInterval(memTimer);
+  document.getElementById('mem-countdown').textContent = '';
+  document.getElementById('mem-win-detail').textContent =
+    `Selesai dalam ${memMoves} langkah dan ${memSeconds} detik. Luar biasa! 🎉`;
+  document.getElementById('mem-win').classList.add('show');
+}
+
+/* ═══════════════════════════════════════════
+   LOGIC GAME
+═══════════════════════════════════════════ */
+const ALL_QUESTIONS = [
+  // PATTERN
+  { cat:'pattern', q:'Lanjutkan pola: 2, 4, 8, 16, __?', opts:['24','32','30','28'], ans:1, explain:'Setiap angka dikali 2 (×2).' },
+  { cat:'pattern', q:'Lanjutkan pola: 3, 6, 9, 12, __?', opts:['14','15','16','18'], ans:1, explain:'Pola pertambahan +3 setiap langkah.' },
+  { cat:'pattern', q:'Lanjutkan pola: 1, 4, 9, 16, __?', opts:['20','25','24','30'], ans:1, explain:'Ini bilangan kuadrat: 1²=1, 2²=4, 3²=9, 4²=16, 5²=25.' },
+  { cat:'pattern', q:'Lanjutkan pola: 100, 90, 81, 73, __?', opts:['65','66','67','64'], ans:1, explain:'Selisih berkurang satu setiap kali: -10, -9, -8, -7.' },
+  { cat:'pattern', q:'Pola: 1, 1, 2, 3, 5, 8, __?', opts:['11','12','13','14'], ans:2, explain:'Ini deret Fibonacci: setiap angka = jumlah dua angka sebelumnya.' },
+  { cat:'pattern', q:'Pola: 5, 10, 20, 40, __?', opts:['60','70','80','90'], ans:2, explain:'Setiap angka dikali 2 (×2).' },
+  { cat:'pattern', q:'Pola: 729, 243, 81, 27, __?', opts:['9','6','3','18'], ans:0, explain:'Setiap angka dibagi 3 (÷3).' },
+  // ANALOGY
+  { cat:'analogy', q:'Dokter : Stethoscope = Pelukis : ?', opts:['Kanvas','Kuas','Cat','Studio'], ans:1, explain:'Stethoscope adalah alat utama dokter, seperti kuas adalah alat utama pelukis.' },
+  { cat:'analogy', q:'Ikan : Air = Burung : ?', opts:['Pohon','Langit','Sangkar','Sayap'], ans:1, explain:'Ikan hidup di air, burung hidup di langit (udara).' },
+  { cat:'analogy', q:'Buku : Perpustakaan = Lukisan : ?', opts:['Museum','Kanvas','Galeri','Toko'], ans:2, explain:'Buku dikumpulkan di perpustakaan, lukisan dikumpulkan di galeri.' },
+  { cat:'analogy', q:'Api : Panas = Es : ?', opts:['Beku','Dingin','Cair','Putih'], ans:1, explain:'Api menghasilkan panas, es menghasilkan dingin.' },
+  { cat:'analogy', q:'Matahari : Siang = Bulan : ?', opts:['Bintang','Malam','Gelap','Langit'], ans:1, explain:'Matahari menerangi siang, bulan menerangi malam.' },
+  // SYLLOGISM
+  { cat:'syllogism', q:'Semua guru pandai. Andi adalah guru. Kesimpulan?', opts:['Andi tidak pandai','Andi pandai','Andi mungkin pandai','Belum tentu'], ans:1, explain:'Premis universal berlaku: karena Andi adalah guru, maka Andi pandai.' },
+  { cat:'syllogism', q:'Tidak ada siswa yang malas. Budi adalah siswa. Kesimpulan?', opts:['Budi mungkin malas','Budi malas','Budi tidak malas','Budi bukan siswa'], ans:2, explain:'Karena tidak ada siswa yang malas, dan Budi siswa, maka Budi tidak malas.' },
+  { cat:'syllogism', q:'Semua buah mengandung vitamin. Jeruk adalah buah. Kesimpulan?', opts:['Jeruk tidak ada vitamin','Jeruk mengandung vitamin','Jeruk mungkin punya vitamin','Tak dapat disimpulkan'], ans:1, explain:'Premis universal berlaku langsung untuk jeruk sebagai buah.' },
+  { cat:'syllogism', q:'Semua mamalia bernapas. Paus adalah mamalia. Kesimpulan?', opts:['Paus tidak bernapas','Paus bernapas','Paus kadang bernapas','Belum pasti'], ans:1, explain:'Paus sebagai mamalia sudah pasti bernapas.' },
+];
+
+let logicDeck = [], logicIdx = 0, logicScore = 0, logicCorrect = 0, logicAnswered = false;
+
+function startLogic() {
+  document.getElementById('logic-start-area').style.display = 'none';
+  document.getElementById('logic-game-area').style.display  = 'block';
+  document.getElementById('logic-win').classList.remove('show');
+
+  const cat = document.getElementById('logic-cat').value;
+  let pool = cat === 'all' ? [...ALL_QUESTIONS] : ALL_QUESTIONS.filter(q => q.cat === cat);
+  logicDeck = shuffle(pool).slice(0, Math.min(15, pool.length));
+  logicIdx = 0; logicScore = 0; logicCorrect = 0;
+  updateLogicStats();
+  showLogicQuestion();
+}
+
+function showLogicQuestion() {
+  const q = logicDeck[logicIdx];
+  logicAnswered = false;
+
+  const catNames = { pattern:'Pola Angka', analogy:'Analogi', syllogism:'Silogisme' };
+  document.getElementById('logic-cat-label').textContent  = catNames[q.cat] || q.cat;
+  document.getElementById('logic-question').textContent   = q.q;
+  document.getElementById('logic-progress').style.width   = (logicIdx / logicDeck.length * 100) + '%';
+  document.getElementById('logic-q-num').textContent      = logicIdx + 1;
+
+  const fb = document.getElementById('logic-feedback');
+  fb.className = ''; fb.style.display = 'none'; fb.textContent = '';
+  document.getElementById('logic-next-btn').style.display = 'none';
+
+  const optBox = document.getElementById('logic-options');
+  optBox.innerHTML = '';
+  q.opts.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'logic-opt';
+    btn.textContent = String.fromCharCode(65+i) + '. ' + opt;
+    btn.onclick = () => answerLogic(i, btn, q);
+    optBox.appendChild(btn);
+  });
+}
+
+function answerLogic(chosen, btn, q) {
+  if (logicAnswered) return;
+  logicAnswered = true;
+  const opts = document.querySelectorAll('.logic-opt');
+  opts.forEach(b => b.disabled = true);
+
+  const correct = chosen === q.ans;
+  btn.classList.add(correct ? 'correct' : 'wrong');
+  opts[q.ans].classList.add('correct');
+
+  if (correct) { logicScore += 10; logicCorrect++; }
+  updateLogicStats();
+
+  const fb = document.getElementById('logic-feedback');
+  fb.className = 'show ' + (correct ? 'ok' : 'bad');
+  fb.style.display = 'block';
+  fb.textContent = (correct ? '✅ Benar! ' : '❌ Salah. ') + q.explain;
+
+  if (logicIdx + 1 < logicDeck.length) {
+    document.getElementById('logic-next-btn').style.display = 'inline-flex';
+  } else {
+    setTimeout(finishLogic, 1000);
+  }
+}
+
+function nextLogic() {
+  logicIdx++;
+  showLogicQuestion();
+}
+
+function updateLogicStats() {
+  document.getElementById('logic-score').textContent   = logicScore;
+  document.getElementById('logic-correct').textContent = logicCorrect;
+}
+
+function finishLogic() {
+  document.getElementById('logic-game-area').style.display = 'none';
+  const pct = Math.round(logicCorrect / logicDeck.length * 100);
+  let medal = pct >= 80 ? '🏆 Luar biasa!' : pct >= 60 ? '🥈 Bagus!' : '💪 Terus berlatih!';
+  document.getElementById('logic-win-detail').textContent =
+    `Skor: ${logicScore} | Benar: ${logicCorrect}/${logicDeck.length} (${pct}%) — ${medal}`;
+  document.getElementById('logic-win').classList.add('show');
+  document.getElementById('logic-start-area').style.display = 'block';
+}
+
+/* ── UTIL ── */
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+</script>
+</body>
+</html>
